@@ -1,80 +1,45 @@
-#import pyscholar
+def _build_key(author_info, fields):
+    """Build a composite key string from author_info fields."""
+    parts = []
+    for field, prefix, suffix in fields:
+        val = author_info.get(field)
+        parts.append((prefix + str(val) + suffix) if val is not None else (prefix + "None" + suffix))
+    return ''.join(parts)
+
+
+def _find_duplicates(G, fields):
+    """Find authors with identical composite keys built from the given fields.
+    Returns a dict mapping the key to a set of author IDs."""
+    D = {}
+    for i in G.author_info:
+        key = _build_key(G.author_info[i], fields)
+        D.setdefault(key, set()).add(i)
+
+    # Filter to only groups with more than one author
+    D = {k: v for k, v in D.items() if len(v) > 1}
+
+    for i, (k, ids) in enumerate(D.items(), start=1):
+        print("{}.- {}".format(i, k))
+        print(ids)
+
+    return D
+
 
 def homonyms(G):
-    D={}
-    for i in G.author_info:
-        s=""
-        
-        if G.author_info[i]['name']==None:
-            s+="None"
-        else:
-            s+=G.author_info[i]['name']
-        
-        if G.author_info[i]['surname']==None:
-            s+="None"
-        else:
-            s+=" "+G.author_info[i]['surname']
-        
-        if s not in D:
-            D[s]=set()
-            
-        D[s].add(i)
-        
-    K=D.keys()
-    for k in K:
-        if len(D[k])<=1:
-            D.pop(k)
-    
-    i=0
-    for k in D:
-        i+=1
-        print str(i)+".- "+k
-        print D[k]
-                        
-    return D
+    """Find authors with identical names (potential duplicates)."""
+    fields = [
+        ('name', '', ''),
+        ('surname', ' ', ''),
+    ]
+    return _find_duplicates(G, fields)
+
 
 def same_info(G):
-    D={}
-    for i in G.author_info:
-        s=""
-        
-        if G.author_info[i]['name']==None:
-            s+="None"
-        else:
-            s+=G.author_info[i]['name']
-            
-        if G.author_info[i]['surname']==None:
-            s+=" None\n"
-        else:
-            s+=" "+G.author_info[i]['surname']+"\n"
-        
-        if G.author_info[i]['affiliation-id']==None:
-            s+=" None\n"
-        else:
-            s+=" "+G.author_info[i]['affiliation-id']+". \n"
-            
-        if G.author_info[i]['country']==None:
-            s+="None"
-        else:
-            s+=" "+G.author_info[i]['country']
-            
-        if s not in D:
-            D[s]=set()
-            
-        D[s].add(i)
-        
-    K=D.keys()
-    for k in K:
-        if len(D[k])<=1:
-            D.pop(k)
-    
-    i=0
-    for k in D:
-        i+=1
-        print str(i)+".- "+k
-        print D[k]
-                        
-    
-    return D
-        
-    
+    """Find authors with identical name, affiliation, and country."""
+    fields = [
+        ('name', '', ''),
+        ('surname', ' ', '\n'),
+        ('affiliation-id', ' ', '. \n'),
+        ('country', ' ', ''),
+    ]
+    return _find_duplicates(G, fields)
